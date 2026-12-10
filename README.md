@@ -1,166 +1,93 @@
-## 股票评论爬取分析
-**最新更新**
-- 2023-09-27 增加gdut背景，使用electron作为前端
+# 股吧观察
 
-### 实现 web 交互页面
+基于 Flask 的股票讨论观察工具。支持股票看板、评论全文搜索、情绪词统计、K 线、词云、抓取任务和 Electron 桌面启动。
 
-[//]: # (<img alt="主页" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/main_page.png"/>)
+## 快速开始
 
-[//]: # (<img alt="所有评论分析" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/all_comment.png"/>)
+需要 Python 3.11+（SQLite 3.35+）。以下命令在 Windows PowerShell 中执行。macOS 或 Linux 激活虚拟环境时使用 `source .venv/bin/activate`。
 
-[//]: # (<img alt="评论搜索" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/search_comment.png"/>)
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python app.py
+```
 
-<table rules="none" align="center">
-	<tr>
-		<td>
-			<center>
-				<img src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/entrance_new.png" />
-				<br/>
-				<font color="AAAAAA">统一背景空白首页</font>
-			</center>
-		</td>
-		<td>
-			<center>
-				<img src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/login_page_new.png" />
-				<br/>
-				<font color="AAAAAA">统一背景后登录主页</font>
-			</center>
-		</td>
-	</tr>
-	<tr>
-		<td>
-			<center>
-				<img alt="主页" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/main_page_new.png"/>
-                <br/>
-				<font color="AAAAAA">新主页</font>
-			</center>
-		</td>
-		<td>
-			<center>
-				<img alt="旧主页" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/main_page_old.png"/>
-                <br/>
-				<font color="AAAAAA">旧主页</font>
-			</center>
-		</td>
-	</tr>
-	<tr>
-		<td>
-			<center>
-				<img alt="新所有评论分析" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/all_comment_new.png"/>
-                <br/>
-				<font color="AAAAAA">新所有评论分析</font>
-			</center>
-		</td>
-		<td>
-			<center>
-				<img alt="所有评论分析" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/all_comment_old.png"/>
-                <br/>
-				<font color="AAAAAA">旧所有评论分析</font>
-			</center>
-		</td>
-	</tr>
-	<tr>
-		<td>
-			<center>
-				<img alt="评论搜索" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/search_comment_new.png"/>
-                <br/>
-				<font color="AAAAAA">新评论搜索</font>
-			</center>
-		</td>
-		<td>
-			<center>
-				<img alt="旧评论搜索" src="https://github.com/MaxW322/web_crawler_flask_based/blob/6c7a447294fc0b75b2af2ec8be357d00f4990d03/for_git_image/search_comment_old.png"/>
-                <br/>
-				<font color="AAAAAA">旧评论搜索</font>
-			</center>
-		</td>
-	</tr>
-</table>
+打开 [http://127.0.0.1:5000](http://127.0.0.1:5000)。第一次运行会导入仓库附带的 2023 年 300059 评论和历史 K 线样本，可直接查看图表和搜索。用户与后续抓取结果保存在 `instance/stockdesk.sqlite3`。
 
+发起抓取前，使用 CLI 创建本机账号：
 
+```powershell
+python -m flask --app stockdesk create-user 13800138000 "我的账号"
+```
 
-### 后端
+也可在启动前设置 `$env:STOCKDESK_DEMO_REGISTRATION='true'`，使用浏览器完成本机演示注册。演示验证码显示在页面上。登录使用一次性图片验证码。
 
-- 选用 Flask 作为 web 框架
-#### 爬取
-- 基于 selenium 库
-- webdriver 选择 Chrome
-- 目标网页：https://guba.eastmoney.com/list,300059.html
-- 爬取对象：评论文本，评论时间
-- 实现
-	- 使用`selenium.webdriver`用 Chrome 打开目标网页
-	- 用`lxml.etree`遍历查找目标网页 html 
-		- 找到`class="content"`，`class="basic_info"`
-		- 将评论文本和评论时间存入 Dataframe 中
-		- 导出 Dataframe 至 csv
+## 数据流程与功能
 
-#### 文本分析
-- 读取爬取导出的 csv
-- 打表：列表好词，坏词
-- 使用 jieba 库将评论文本分词
-	- 对分词后结果对应预先打好的列表，得到每日评论的好词坏词数量
-	- 计算每日好词坏词比例，水平数据
-	- 导出 csv
+| 页面 | 功能 |
+| --- | --- |
+| 股票看板 | 最新评论、抓取任务、情绪占比、词汇构成、K 线及最近一天热词 |
+| 评论分析 | 日趋势、情绪净值、热度日历、逐条词频、按日热词和最近 100 条评论 |
+| 评论搜索 | 当前期次内关键词匹配、结果总数及分页 |
+| 登录 / 注册 | 图形验证码登录、退出、管理员创建用户及本机演示注册 |
 
-#### 图表绘制
-- 基于 pyecharts 库
-- 读取文本分析结果 csv
-- 绘制
-	- 按时间所有评论好坏词折现图
-	- 每日好坏词比例
-	- 每日好坏词水平线
-	- 每日 重点词云图
-		- jieba 库分词后，去除语气词等无用词汇，计数
-		- pyecharts 绘制
-	- 每日好坏词 pie 图
-	- 基于 tushare 获取一段时间股票代码的情况
-		- 绘制 k 线图
-- 导出所有图为 html 格式
+抓取开始时间使用北京时间，精确到分钟。采集器读取东方财富股吧公开列表中的摘要或标题、页面公布的更新时间，以及同期间可用的沪深日线行情。抓取任务按顺序读取、统计、取行情并发布新期次。遇到行情源不可用时，评论分析照常保存并提示。抓取失败会保留上一个有效期次。每个数据库同一时间只运行一个抓取任务。
 
-#### 数据导入数据库
-- 基于 pymysql 库
-	- 读取爬取结果的 csv
-	- 逐行将爬取的文本，时间转化为数据库执行 sql 插入脚本
+情绪统计沿用原仓库的词表，修正积极与消极的归类，并按日期汇总每条记录。热词使用中文二字组合与拉丁词统计。逐条情绪图展示最近 2,000 条；评论搜索包含当前期次中的全部记录。
 
-### 前端
-#### 注册登陆界面
-- 基于 captcha 库实现随机验证码
+## 旧数据迁移
 
-#### 评论搜索
-- 搜索文本传值到后端，sql模糊搜索
-#### 网页排版
+导入已有 CSV 时支持 UTF-8 和 GB18030。要求含 `comment_text`、`comment_date` 两列，缺失年份的旧日期使用 `--year` 补全。
 
-- 图表插入
-	- 所有图标都为 html 格式
-	- 使用 iframe 标签嵌入到页面中
-	- iframe 都在使用 css 设置好样式的 box 中，实现固定位置和背景
-- 爬取信息输入和返回到后端
-	- 使用 form 表单，input 标签来实现输入，默认300059
-	- 时间选取使用 input 标签中 `datetime-local` 的 type 是实现
-	- 按钮触发 js 脚本
-		- .click 检测点击按钮之后，querySelector 获取表单中的 input 标签的值
-		- 返回 json 到后端
-		- 后端执行 爬取函数
-	- 进度条实现
-		- 在上同一个 js 脚本中，每秒使用 ajax 请求一次后端，得到当前进度值和总进度
-		- 调整 `progress-bar` 的属性来实现进度变化
-- 主页顶部最新爬取评论
-	- 直接读取爬取数据的最新评论和对应评论时间
-	- 直接使用 flask 中 render_templates 返回最新评论和对应评论时间
-	- 评论样式 css 设置
-- 所有评论页滚动评论
-	- 直接读取爬取数据的最新100条评论和对应评论时间
-	- 转化为字典，选择 record类型转化
-	- 直接使用 flask 中 render_templates 返回字典
-	- html 中使用`django`模板标签`{% for %}` 迭代字典中的各个元素（每个评论）
-	- 评论样式同上
-	- 最底层 box 只留下垂直滚动条
-		- js 脚本计算每条评论的边界的偏移像素值
-		- 计时器定时执行函数，滚动到下一条评论
+```powershell
+python -m flask --app stockdesk import-comments output/data_300059.csv --symbol 300059 --year 2023
+```
 
-#### 遇到问题
-- 批量评论文本展示
-	- 使用django中的模板标签`{% for %}`解决
-- 网页爬取数据后刷新，js计时器出现问题
-	- 更改进度条进度返回数据解决
+如需保留旧 MySQL 账号，先安装 PyMySQL，再用有旧 `admin` 表读取权限的账号运行迁移。命令会交互式读取 MySQL 密码。迁入账号可以继续使用原密码，SQLite 中保存密码哈希。
 
+```powershell
+python -m pip install "PyMySQL>=1.1,<2"
+python -m flask --app stockdesk migrate-mysql-users --user your_readonly_user
+```
+
+业务页面对当前 SQLite 库操作。旧版账号种子脚本可在原始 Git 提交中查阅。
+
+## 开发与测试
+
+| 路径 | 职责 |
+| --- | --- |
+| `app.py` | 本地 Web / Electron 启动入口 |
+| `stockdesk/__init__.py`、`views.py` | 应用工厂、配置、蓝图、表单及页面接口 |
+| `stockdesk/crawler.py`、`analysis.py` | 来源适配、评论清洗、词频和行情 |
+| `stockdesk/jobs.py`、`storage.py`、`cli.py` | 后台任务、数据存储与迁移 |
+| `templates/`、`static/fluent.css`、`static/desk.js` | Fluent 风格页面、交互和本地图表 |
+| `tests/` | 离线回归测试 |
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+node --check static/desk.js
+node --check main.js
+```
+
+日志输出到标准错误，包含任务 ID 和来源失败原因。请求响应携带 `X-Request-ID`。可通过 `STOCKDESK_LOG_LEVEL` 调整等级。
+
+| 环境变量 | 默认值 / 用途 |
+| --- | --- |
+| `STOCKDESK_DATABASE` | 默认 `instance/stockdesk.sqlite3`，更改后 Web 与 CLI 应指向同一数据库 |
+| `STOCKDESK_SECRET_KEY` | 可指定固定密钥。省略时保存在本地数据库中 |
+| `STOCKDESK_DEMO_REGISTRATION` | 默认 `false`，设为 `true` 后仅允许本机演示注册 |
+| `STOCKDESK_SEED_SAMPLE` | 默认 `true`，设为 `false` 可跳过历史样本导入 |
+| `STOCKDESK_MAX_CRAWL_PAGES` | 默认 `10`，每次任务最多访问的页数 |
+| `STOCKDESK_SESSION_COOKIE_SECURE` | 默认 `false`，HTTPS 部署时设为 `true` |
+
+后台任务由 Web 进程线程执行。应用退出时若有运行中任务，停止所有实例，再运行 `python -m flask --app stockdesk recover-jobs --confirm-stopped`，随后可重新发起任务。
+
+### Electron（可选）
+
+在已安装 Python 依赖的终端运行 `npm ci`、`npm start`。桌面启动器会等待 Flask 就绪后再打开窗口。若需要指定 Python，设置 `STOCKDESK_PYTHON` 为解释器绝对路径。桌面应用使用自己的用户数据目录。若要用已有 SQLite 库，停机后将其复制到 Electron 用户数据目录的 `stockdesk.sqlite3`。
+
+`npm run dist1` 构建 Windows 安装包。目标机器仍须提供 Python 环境及 `requirements.txt` 中的依赖。
+
+开发体检和验收口径见 [改造记录](docs/modernization.md)。

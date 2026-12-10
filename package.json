@@ -1,7 +1,7 @@
 {
   "name": "electron_web",
   "version": "1.0.0",
-  "description": "electron",
+  "description": "StockDesk desktop launcher",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,6 +13,28 @@
     "python-shell": "^5.0.0",
     "electron-builder": "^24.6.4"
   },
-  "dependencies": {
+  "dependencies": {},
+  "build": {
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".",
+        "to": "stockdesk-runtime",
+        "filter": [
+          "app.py",
+          "requirements.txt",
+          "stockdesk/**/*",
+          "!stockdesk/**/__pycache__/**",
+          "templates/*.html",
+          "templates/graphic/kline_300059.html",
+          "static/fluent.css",
+          "static/desk.js",
+          "output/data_300059.csv"
+        ]
+      }
+    ]
   }
 }

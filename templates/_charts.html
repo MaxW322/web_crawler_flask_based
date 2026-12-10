@@ -1,0 +1,16 @@
+{% macro chart_panel(kind, label, snapshot) %}
+{% set query = {'snapshot': snapshot.id} if snapshot else {} %}
+<section class="surface chart">
+  <header class="between"><h2>{{ label }}</h2><a class="quiet" href="{{ url_for('desk.chart_page', kind=kind, **query) }}">展开 <span aria-hidden="true">↗</span></a></header>
+  <div class="chart-body" data-chart="{{ kind }}" data-url="{{ url_for('desk.chart_api', kind=kind, **query) }}">
+    <p class="muted chart-status" role="status">正在加载图表…</p>
+  </div>
+</section>
+{% endmacro %}
+
+{% macro source_line(snapshot) %}
+{% if snapshot %}<div class="source-line"><span class="symbol">{{ snapshot.symbol }}</span>
+<span class="source">{{ {'historical': '2023 年历史样本', 'crawl': '股吧抓取', 'import': 'CSV 导入'}[snapshot.source] }}</span>
+{% if request.args.get('snapshot') and request.endpoint != 'desk.chart_page' %}<a class="quiet" href="{{ request.path }}">查看最新期次</a>{% endif %}</div>{% endif %}
+{% if snapshot and snapshot.note %}<p class="notice">{{ snapshot.note }}</p>{% endif %}
+{% endmacro %}

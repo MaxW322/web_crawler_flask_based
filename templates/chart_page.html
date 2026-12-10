@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% from '_charts.html' import source_line with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{{ title }}</h1>{{ source_line(snapshot) }}</div>
+<section class="surface chart chart-expanded">
+  <div class="chart-body" data-chart="{{ chart }}" data-url="{{ url_for('desk.chart_api', kind=chart, snapshot=snapshot.id, day=day) if snapshot else url_for('desk.chart_api', kind=chart) }}">
+    <p class="muted chart-status" role="status">正在加载图表…</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}页面错误{% endblock %}
+{% block content %}
+<section class="surface panel">
+  <h1>{{ status }}</h1>
+  <p>{% if status == 404 %}找不到该页面或数据。{% elif status == 400 %}请求内容无效。{% else %}应用暂时无法完成此请求。{% endif %}</p>
+  <a class="button primary" href="{{ url_for('desk.index') }}">返回概览</a>
+</section>
+{% endblock %}

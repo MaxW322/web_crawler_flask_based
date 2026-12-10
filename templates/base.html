@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}概览{% endblock %} · 股吧观察</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fluent.css') }}">
+  <script src="{{ url_for('static', filename='desk.js') }}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('desk.index') }}"><span class="brand-icon" aria-hidden="true">▥</span> 股吧观察</a>
+  <div class="account">
+  {% if session.get('user') %}
+    <span class="username">{{ session.nickname }}</span>
+    <button class="quiet" id="logout" type="button" data-url="{{ url_for('desk.logout') }}">退出</button>
+  {% else %}
+    <a class="quiet" href="{{ url_for('desk.login_view') }}">登录</a>
+    <a class="button subtle" href="{{ url_for('desk.register_view') }}">注册</a>
+  {% endif %}
+  </div>
+</header>
+<div class="shell">
+  <nav class="navigation" aria-label="主导航">
+    {% set items = [('desk.index', '⌂', '概览'), ('desk.main', '▤', '股票看板'), ('desk.all_comments', '◫', '评论分析'), ('desk.search_page', '⌕', '评论搜索')] %}
+    {% for endpoint, icon, label in items %}
+    {% set query = {'snapshot': snapshot.id} if snapshot and endpoint != 'desk.index' else {} %}
+    <a href="{{ url_for(endpoint, **query) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <main id="main" class="workspace" tabindex="-1">
+    <p class="notice" id="global-message" role="status" hidden></p>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>
